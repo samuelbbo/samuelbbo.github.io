@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vitalize</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #085041;
+    --amber: #EF9F27;
+    --amber-light: #FAEEDA;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --text: #1a1a18;
+    --text-muted: #888780;
+    --border: rgba(0,0,0,0.09);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  body { font-family: 'Sora', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 100px; }
+
+  /* ── ONBOARDING ─────────────────────────────────── */
+  #onboarding {
+    position: fixed; inset: 0; background: var(--bg); z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem 1.5rem;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #onboarding.hidden { opacity: 0; pointer-events: none; transform: scale(0.97); }
+
+  .onboarding-inner { max-width: 400px; width: 100%; }
+
+  .ob-step { display: none; }
+  .ob-step.active { display: block; }
+
+  .ob-logo { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 400; margin-bottom: 0.5rem; }
+  .ob-logo span { font-style: italic; color: var(--green); }
+
+  .ob-step-dots { display: flex; gap: 6px; margin: 1rem 0 1.5rem; }
+  .ob-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: background 0.2s, width 0.2s; }
+  .ob-dot.active { background: var(--green); width: 18px; border-radius: 3px; }
+
+  .ob-headline { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 400; line-height: 1.35; margin-bottom: 0.75rem; }
+  .ob-headline em { font-style: italic; color: var(--green); }
+
+  .ob-sub { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 1.75rem; }
+
+  .ob-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .ob-card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; }
+
+  .ob-stepper-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ob-stepper-title { font-size: 15px; font-weight: 500; }
+  .ob-stepper-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  .num-stepper { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .stepper-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); transition: background 0.1s; user-select: none;
+  }
+  .stepper-btn:hover { background: var(--green-light); }
+  .stepper-val { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 500; min-width: 28px; text-align: center; }
+
+  .ob-notif-block {
+    background: var(--green-light); border-radius: var(--radius-sm);
+    padding: 1rem; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 1.5rem;
+  }
+  .ob-notif-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .ob-notif-text { font-size: 13px; line-height: 1.65; color: var(--green-dark); }
+  .ob-notif-text strong { font-weight: 600; }
+
+  .btn-primary {
+    width: 100%; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600;
+    padding: 14px; border-radius: var(--radius-sm); border: none;
+    background: var(--green); color: white; cursor: pointer; transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-ghost {
+    font-family: 'Sora', sans-serif; font-size: 14px; padding: 13px 18px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: transparent; color: var(--text-muted); cursor: pointer;
+  }
+
+  .ob-skip {
+    display: block; text-align: center; margin-top: 1rem;
+    font-size: 13px; color: var(--text-muted);
+    background: none; border: none; cursor: pointer; width: 100%;
+    font-family: 'Sora', sans-serif;
+  }
+
+  /* ── APP ─────────────────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(247,246,242,0.92); backdrop-filter: blur(12px);
+    padding: 1rem 1.5rem 0;
+  }
+  .topbar-inner { max-width: 560px; margin: 0 auto; display: flex; align-items: flex-end; justify-content: space-between; }
+  .app-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 400; letter-spacing: -0.3px; margin-bottom: 1rem; }
+  .app-title span { font-style: italic; color: var(--green); }
+
+  .notif-btn {
+    background: none; border: none; cursor: pointer; font-size: 18px;
+    padding: 4px 8px; border-radius: 8px; margin-bottom: 1rem;
+    opacity: 0.55; transition: opacity 0.15s, background 0.15s; position: relative;
+  }
+  .notif-btn:hover { opacity: 1; background: var(--green-light); }
+  .notif-btn.granted { opacity: 1; }
+  .notif-badge {
+    position: absolute; top: 3px; right: 4px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); border: 1.5px solid var(--bg); display: none;
+  }
+  .notif-btn.granted .notif-badge { display: block; }
+
+  .tab-nav { display: flex; border-bottom: 1px solid var(--border); max-width: 560px; margin: 0 auto; }
+  .tab-btn {
+    font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500;
+    padding: 8px 18px 10px; background: none; border: none;
+    border-bottom: 2px solid transparent; color: var(--text-muted);
+    cursor: pointer; transition: color 0.2s, border-color 0.2s; margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+  .main { max-width: 560px; margin: 0 auto; padding: 1.5rem; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; }
+
+  .ring-row { display: flex; align-items: center; gap: 1.5rem; }
+  .ring-wrap { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .ring-num { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 500; }
+  .ring-denom { font-size: 11px; color: var(--text-muted); margin-top: 2px; cursor: pointer; }
+  .ring-info { flex: 1; }
+  .ring-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; margin-bottom: 4px; }
+  .ring-sub { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  .prog-bar-bg { height: 6px; background: #eee; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+  .prog-bar-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+
+  .workout-entry { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .workout-entry:last-child { border-bottom: none; }
+  .workout-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .workout-name { font-size: 14px; font-weight: 500; }
+  .workout-detail { font-size: 12px; color: var(--text-muted); }
+  .workout-day-badge { font-size: 11px; color: var(--text-muted); background: #f0efea; border-radius: 6px; padding: 2px 7px; margin-left: auto; flex-shrink: 0; }
+
+  .add-btn {
+    width: 100%; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 500;
+    padding: 12px; border-radius: var(--radius-sm); border: 1.5px dashed var(--border);
+    background: transparent; color: var(--green); cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .add-btn:hover { background: var(--green-light); border-color: var(--green); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card); border-radius: 24px 24px 0 0;
+    padding: 1.5rem; width: 100%; max-width: 560px;
+    transform: translateY(24px); transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+  }
+  .modal-backdrop.open .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; margin-bottom: 1.25rem; }
+
+  .form-field { margin-bottom: 1rem; }
+  .form-field label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-field input, .form-field select {
+    font-family: 'Sora', sans-serif; font-size: 15px; width: 100%;
+    padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); outline: none;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: var(--green); }
+
+  .type-toggle { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .type-btn {
+    flex: 1; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 500;
+    padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text-muted); cursor: pointer; transition: all 0.15s;
+  }
+  .type-btn.active { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
+
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; }
+  .modal .btn-primary { flex: 1; width: auto; padding: 13px; font-size: 14px; }
+
+  .sleep-week { display: flex; gap: 6px; align-items: flex-end; height: 80px; margin: 0.5rem 0 1rem; }
+  .sleep-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+  .sleep-bar { width: 100%; border-radius: 5px 5px 0 0; background: var(--green-light); transition: height 0.4s cubic-bezier(.4,0,.2,1); cursor: pointer; }
+  .sleep-bar.met { background: var(--green); }
+  .sleep-bar-label { font-size: 10px; color: var(--text-muted); text-align: center; }
+  .sleep-bar-val { font-size: 10px; color: var(--text-muted); text-align: center; margin-bottom: 2px; }
+
+  .nutrition-week { display: flex; gap: 8px; margin: 0.5rem 0 1rem; }
+  .nutrition-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .nutrition-dot {
+    width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--border);
+    background: #f0efea; cursor: pointer; transition: transform 0.15s;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .nutrition-dot:hover { transform: scale(1.08); }
+  .nutrition-dot.green { background: #E1F5EE; border-color: var(--green); }
+  .nutrition-dot.yellow { background: var(--amber-light); border-color: var(--amber); }
+  .nutrition-dot.red { background: var(--red-light); border-color: var(--red); }
+  .nutrition-dot.future { opacity: 0.35; cursor: default; }
+  .nutrition-day-label { font-size: 11px; color: var(--text-muted); }
+
+  .streak-dots { display: flex; gap: 5px; margin-top: 8px; }
+  .streak-dot { width: 10px; height: 10px; border-radius: 50%; background: #e8e7e3; }
+  .streak-dot.done { background: var(--green); }
+
+  .empty-msg { text-align: center; padding: 1.5rem 0 0.5rem; font-size: 13px; color: var(--text-muted); }
+  .reset-notice { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+
+  .sleep-total-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .sleep-total-num { font-family: 'Playfair Display', serif; font-size: 28px; }
+  .sleep-total-goal { font-size: 13px; color: var(--text-muted); }
+
+  .grade-picker { display: flex; gap: 8px; margin: 0.75rem 0; }
+  .grade-opt {
+    flex: 1; padding: 10px 6px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    background: var(--bg); cursor: pointer; text-align: center;
+    font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s;
+  }
+  .grade-opt.sel-green { background: #E1F5EE; border-color: var(--green); color: var(--green-dark); }
+  .grade-opt.sel-yellow { background: var(--amber-light); border-color: var(--amber); color: #633806; }
+  .grade-opt.sel-red { background: var(--red-light); border-color: var(--red); color: #791F1F; }
+  .grade-emoji { font-size: 20px; display: block; margin-bottom: 4px; }
+
+  .confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #1a1a18; color: white; padding: 11px 20px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; z-index: 9000;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    white-space: nowrap; max-width: calc(100vw - 3rem); text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+<div class="toast" id="toast"></div>
+
+<!-- ── ONBOARDING ──────────────────────────────────────────────────────── -->
+<div id="onboarding">
+  <div class="onboarding-inner">
+
+    <!-- Step 0 -->
+    <div class="ob-step active" id="ob-0">
+      <div class="ob-logo">vita<span>lize</span></div>
+      <div class="ob-step-dots">
+        <div class="ob-dot active"></div><div class="ob-dot"></div><div class="ob-dot"></div>
+      </div>
+      <div class="ob-headline">Your personal <em>wellness</em> companion</div>
+      <div class="ob-sub">Track workouts, sleep, and nutrition in one clean place. Takes 30 seconds to set up.</div>
+      <button class="btn-primary" onclick="obGo(1)">Get started →</button>
+    </div>
+
+    <!-- Step 1: Workout goal -->
+    <div class="ob-step" id="ob-1">
+      <div class="ob-logo">vita<span>lize</span></div>
+      <div class="ob-step-dots">
+        <div class="ob-dot"></div><div class="ob-dot active"></div><div class="ob-dot"></div>
+      </div>
+      <div class="ob-headline">How many times do you want to <em>work out</em> each week?</div>
+      <div class="ob-sub">Sets your weekly target. You can always change it later.</div>
+      <div class="ob-card">
+        <div class="ob-card-label">Weekly workout goal</div>
+        <div class="ob-stepper-row">
+          <div>
+            <div class="ob-stepper-title" id="obWLabel">3 sessions per week</div>
+            <div class="ob-stepper-sub" id="obWSub">Every other day</div>
+          </div>
+          <div class="num-stepper">
+            <button class="stepper-btn" onclick="obAdj('w',-1)">−</button>
+            <span class="stepper-val" id="obWVal">3</span>
+            <button class="stepper-btn" onclick="obAdj('w',1)">+</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="obGo(2)">Continue →</button>
+    </div>
+
+    <!-- Step 2: Sleep + notifications -->
+    <div class="ob-step" id="ob-2">
+      <div class="ob-logo">vita<span>lize</span></div>
+      <div class="ob-step-dots">
+        <div class="ob-dot"></div><div class="ob-dot"></div><div class="ob-dot active"></div>
+      </div>
+      <div class="ob-headline">How many hours of <em>sleep</em> do you aim for each night?</div>
+      <div class="ob-sub">We'll track your sleep against this goal and celebrate when you hit it.</div>
+      <div class="ob-card">
+        <div class="ob-card-label">Nightly sleep goal</div>
+        <div class="ob-stepper-row">
+          <div>
+            <div class="ob-stepper-title" id="obSLabel">8 hours per night</div>
+            <div class="ob-stepper-sub" id="obSSub">Recommended for adults</div>
+          </div>
+          <div class="num-stepper">
+            <button class="stepper-btn" onclick="obAdj('s',-0.5)">−</button>
+            <span class="stepper-val" id="obSVal">8</span>
+            <button class="stepper-btn" onclick="obAdj('s',0.5)">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="ob-notif-block">
+        <div class="ob-notif-icon">🔔</div>
+        <div class="ob-notif-text">
+          <strong>Daily 8am check-in</strong><br>
+          Each morning we'll remind you to log last night's sleep and rate how you ate yesterday.
+        </div>
+      </div>
+      <button class="btn-primary" onclick="obFinish(true)">Allow notifications &amp; start →</button>
+      <button class="ob-skip" onclick="obFinish(false)">Skip notifications for now</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── APP ─────────────────────────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="app-title">vita<span>lize</span></div>
+    <button class="notif-btn" id="notifBtn" onclick="handleNotifTap()" title="Notification status">
+      🔔<div class="notif-badge"></div>
+    </button>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('workout',this)">Workout</button>
+    <button class="tab-btn" onclick="switchTab('sleep',this)">Sleep</button>
+    <button class="tab-btn" onclick="switchTab('nutrition',this)">Nutrition</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- WORKOUT -->
+  <div class="tab-panel active" id="tab-workout">
+    <div class="card">
+      <div class="card-label">This week</div>
+      <div class="ring-row">
+        <div class="ring-wrap">
+          <svg width="88" height="88" viewBox="0 0 88 88">
+            <circle cx="44" cy="44" r="36" fill="none" stroke="#E1F5EE" stroke-width="8"/>
+            <circle cx="44" cy="44" r="36" fill="none" stroke="#1D9E75" stroke-width="8"
+              stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" id="wRing"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-num" id="wCount">0</div>
+            <div class="ring-denom" id="wGoalLbl" title="Tap to change">/ 3</div>
+          </div>
+        </div>
+        <div class="ring-info">
+          <div class="ring-title" id="wTitle">Workouts</div>
+          <div class="ring-sub" id="wSub">Log your first workout this week</div>
+          <div class="streak-dots" id="wDots"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:400;margin-bottom:.75rem">This week's log</div>
+      <div id="wList"><div class="empty-msg">No workouts yet — get moving! 💪</div></div>
+    </div>
+    <button class="add-btn" onclick="openModal('wModal')">+ Log a workout</button>
+    <p class="reset-notice">Resets every Monday</p>
+  </div>
+
+  <!-- SLEEP -->
+  <div class="tab-panel" id="tab-sleep">
+    <div class="card">
+      <div class="card-label">Weekly sleep</div>
+      <div class="sleep-total-row">
+        <div class="sleep-total-num" id="sTotalHrs">0h</div>
+        <div class="sleep-total-goal" id="sTotalGoal">Goal: 56h / week</div>
+      </div>
+      <div class="prog-bar-bg"><div class="prog-bar-fill" id="sProgFill" style="width:0%"></div></div>
+      <div id="sProgLabel" style="font-size:12px;color:var(--text-muted)">0 of 7 nights at goal</div>
+      <div class="sleep-week" id="sBars"></div>
+    </div>
+    <button class="add-btn" onclick="openModal('sModal')">+ Log last night's sleep</button>
+    <p class="reset-notice">Resets every Monday</p>
+  </div>
+
+  <!-- NUTRITION -->
+  <div class="tab-panel" id="tab-nutrition">
+    <div class="card">
+      <div class="card-label">This week's eating</div>
+      <div class="nutrition-week" id="nDots"></div>
+      <div style="display:flex;gap:16px;margin-top:4px">
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted)"><span style="width:10px;height:10px;border-radius:50%;background:#1D9E75;display:inline-block"></span>On track</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted)"><span style="width:10px;height:10px;border-radius:50%;background:#EF9F27;display:inline-block"></span>Okay</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted)"><span style="width:10px;height:10px;border-radius:50%;background:#E24B4A;display:inline-block"></span>Off track</span>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div id="nSummary" style="font-size:13px;color:var(--text-muted)">Start grading your days to see your nutrition pattern.</div>
+      </div>
+    </div>
+    <div class="card" id="nGradeCard">
+      <div class="card-label" id="nGradeLabel">Grade yesterday</div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px">How close was your eating to your ideal?</p>
+      <div class="grade-picker">
+        <div class="grade-opt" id="gOpt-green" onclick="selGrade('green')"><span class="grade-emoji">🥦</span>On track</div>
+        <div class="grade-opt" id="gOpt-yellow" onclick="selGrade('yellow')"><span class="grade-emoji">🌮</span>Okay</div>
+        <div class="grade-opt" id="gOpt-red" onclick="selGrade('red')"><span class="grade-emoji">🍕</span>Off track</div>
+      </div>
+      <button class="btn-primary" onclick="saveGrade()" style="width:100%">Save grade</button>
+    </div>
+    <p class="reset-notice">Resets every Monday</p>
+  </div>
+
+</div>
+
+<!-- WORKOUT MODAL -->
+<div class="modal-backdrop" id="wModal">
+  <div class="modal">
+    <h3>Log a workout</h3>
+    <div class="type-toggle">
+      <button class="type-btn active" id="tRun" onclick="setWType('run')">🏃 Run</button>
+      <button class="type-btn" id="tGym" onclick="setWType('gym')">🏋️ Gym</button>
+      <button class="type-btn" id="tOther" onclick="setWType('other')">⚡ Other</button>
+    </div>
+    <div class="form-field" id="kmField">
+      <label>Distance (km)</label>
+      <input type="number" id="wKm" placeholder="e.g. 5.2" min="0" step="0.1" />
+    </div>
+    <div class="form-field">
+      <label>Name (optional)</label>
+      <input type="text" id="wName" placeholder="e.g. Morning run" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('wModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveWorkout()">Log workout</button>
+    </div>
+  </div>
+</div>
+
+<!-- SLEEP MODAL -->
+<div class="modal-backdrop" id="sModal">
+  <div class="modal">
+    <h3>Log last night's sleep</h3>
+    <div class="form-field">
+      <label>Hours slept</label>
+      <input type="number" id="sHours" placeholder="e.g. 7.5" min="0" max="24" step="0.5" />
+    </div>
+    <div style="margin-bottom:1rem;padding:12px;background:var(--bg);border-radius:var(--radius-sm)">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Nightly goal</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="num-stepper">
+          <button class="stepper-btn" onclick="adjSleep(-0.5)">−</button>
+          <span class="stepper-val" id="sGoalVal">8</span>
+          <button class="stepper-btn" onclick="adjSleep(0.5)">+</button>
+        </div>
+        <span style="font-size:13px;color:var(--text-muted)">hours per night</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('sModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveSleep()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── UTILS ──────────────────────────────────────────────────────────────────
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function getMonday(d){d=new Date(d);const day=d.getDay(),diff=d.getDate()-day+(day===0?-6:1);return new Date(d.setDate(diff));}
+function weekKey(){return getMonday(new Date()).toISOString().slice(0,10);}
+function dayIdx(){const d=new Date().getDay();return d===0?6:d-1;}
+function ld(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+function sv(k,val){try{localStorage.setItem(k,JSON.stringify(val));}catch(e){}}
+function wkData(key,def){
+  const wk=weekKey(),all=ld('vtz_'+key,{});
+  if(!all[wk])all[wk]=def();
+  return{data:all[wk],persist:(v)=>{all[wk]=v;sv('vtz_'+key,all);}};
+}
+function toast(msg,dur=2600){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+function fmt(n){return n%1===0?n:n.toFixed(1);}
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let wGoal=ld('vtz_wGoal',3);
+let sGoal=ld('vtz_sGoal',8);
+let wType='run';
+let selGradeVal=null;
+let obW=3, obS=8;
+
+// ── ONBOARDING ─────────────────────────────────────────────────────────────
+function obGo(step){
+  document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('ob-'+step).classList.add('active');
+}
+
+const WSUBS=['','Once a week','Twice a week','Every other day','4 days a week','5 days a week','Almost daily','6 days a week','Daily training'];
+function obAdj(type,delta){
+  if(type==='w'){
+    obW=Math.max(1,Math.min(14,obW+delta));
+    document.getElementById('obWVal').textContent=obW;
+    document.getElementById('obWLabel').textContent=obW+' session'+(obW>1?'s':'')+' per week';
+    document.getElementById('obWSub').textContent=WSUBS[obW]||obW+' sessions a week';
+  }else{
+    obS=Math.max(4,Math.min(12,parseFloat((obS+delta).toFixed(1))));
+    document.getElementById('obSVal').textContent=fmt(obS);
+    document.getElementById('obSLabel').textContent=fmt(obS)+' hours per night';
+    const subs={4:'Minimum rest',5:'Short sleep',6:'Below average',7:'Good target',8:'Recommended for adults',9:'Generous rest',10:'Long sleeper',11:'Extended rest',12:'Maximum tracked'};
+    document.getElementById('obSSub').textContent=subs[Math.round(obS)]||'Your target';
+  }
+}
+
+async function obFinish(wantNotif){
+  wGoal=obW; sGoal=obS;
+  sv('vtz_wGoal',wGoal); sv('vtz_sGoal',sGoal); sv('vtz_setup',true);
+  const ob=document.getElementById('onboarding');
+  ob.classList.add('hidden');
+  setTimeout(()=>ob.style.display='none',400);
+  renderWorkout(); renderSleep(); renderNutrition();
+  if(wantNotif){
+    const ok=await reqNotif();
+    if(ok){schedNotif();updateNotifBtn(true);toast('✅ Daily 8am reminders are set!');}
+    else toast('Notifications blocked — you can enable them later.');
+  }
+}
+
+// ── NOTIFICATIONS ──────────────────────────────────────────────────────────
+async function reqNotif(){
+  if(!('Notification' in window))return false;
+  if(Notification.permission==='granted')return true;
+  if(Notification.permission==='denied')return false;
+  return (await Notification.requestPermission())==='granted';
+}
+
+function updateNotifBtn(ok){
+  const b=document.getElementById('notifBtn');
+  ok?b.classList.add('granted'):b.classList.remove('granted');
+}
+
+function msUntil8am(){
+  const now=new Date(),next=new Date();
+  next.setHours(8,0,0,0);
+  if(next<=now)next.setDate(next.getDate()+1);
+  return next-now;
+}
+
+function schedNotif(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  function fire(){
+    new Notification('Good morning! ☀️',{
+      body:"Time to log last night's sleep and rate how you ate yesterday.",
+      tag:'vitalize-daily',
+      icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="%231D9E75"/><text x="32" y="46" font-size="34" text-anchor="middle">🌿</text></svg>'
+    });
+    setTimeout(fire,24*60*60*1000);
+  }
+  setTimeout(fire,msUntil8am());
+}
+
+async function handleNotifTap(){
+  if(!('Notification' in window)){toast('Notifications not supported here');return;}
+  if(Notification.permission==='granted'){
+    toast('🔔 Daily reminders active — next one at 8am');
+  }else if(Notification.permission==='denied'){
+    toast('Blocked — enable notifications in browser settings');
+  }else{
+    const ok=await reqNotif();
+    if(ok){schedNotif();updateNotifBtn(true);toast('✅ Daily 8am reminders enabled!');}
+  }
+}
+
+// ── TABS ───────────────────────────────────────────────────────────────────
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='workout')renderWorkout();
+  if(name==='sleep')renderSleep();
+  if(name==='nutrition')renderNutrition();
+}
+
+// ── MODALS ─────────────────────────────────────────────────────────────────
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id==='wModal'){setWType('run');document.getElementById('wKm').value='';document.getElementById('wName').value='';}
+  if(id==='sModal'){document.getElementById('sHours').value='';document.getElementById('sGoalVal').textContent=fmt(sGoal);}
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-backdrop').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)b.classList.remove('open');}));
+
+// ── WORKOUT ────────────────────────────────────────────────────────────────
+function setWType(t){
+  wType=t;
+  ['run','gym','other'].forEach(x=>document.getElementById('t'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('active',x===t));
+  document.getElementById('kmField').style.display=t==='run'?'block':'none';
+  const ni=document.getElementById('wName');
+  ni.placeholder=t==='gym'?'e.g. Upper body':t==='other'?'e.g. Yoga, cycling...':'e.g. Morning run';
+}
+
+function saveWorkout(){
+  const km=wType==='run'?parseFloat(document.getElementById('wKm').value):null;
+  const name=document.getElementById('wName').value.trim();
+  if(wType==='run'&&(!km||isNaN(km)||km<=0)){document.getElementById('wKm').focus();return;}
+  const{data,persist}=wkData('workouts',()=>[]);
+  const prev=data.length;
+  data.push({type:wType,km,name,day:dayIdx()});
+  persist(data);
+  closeModal('wModal');
+  renderWorkout();
+  if(data.length>=wGoal&&prev<wGoal)confetti(true);
+  else confetti(false);
+}
+
+function renderWorkout(){
+  const{data}=wkData('workouts',()=>[]);
+  const n=data.length;
+  document.getElementById('wCount').textContent=n;
+  document.getElementById('wGoalLbl').textContent='/ '+wGoal;
+  document.getElementById('wRing').style.strokeDashoffset=226.2-Math.min(n/wGoal,1)*226.2;
+  const met=n>=wGoal;
+  document.getElementById('wTitle').textContent=met?'Goal crushed! 🎉':'Workouts';
+  document.getElementById('wSub').textContent=met?n+' workouts done this week':n===0?'Log your first workout this week':(wGoal-n)+' more to hit your goal';
+  document.getElementById('wDots').innerHTML=Array.from({length:wGoal},(_,i)=>`<div class="streak-dot ${i<n?'done':''}"></div>`).join('');
+  const el=document.getElementById('wList');
+  if(!data.length){el.innerHTML='<div class="empty-msg">No workouts yet — get moving! 💪</div>';return;}
+  const ic={run:'🏃',gym:'🏋️',other:'⚡'};
+  el.innerHTML=[...data].reverse().map(w=>`
+    <div class="workout-entry">
+      <div class="workout-icon">${ic[w.type]||'⚡'}</div>
+      <div><div class="workout-name">${w.name||(w.type==='run'?'Run':w.type==='gym'?'Gym session':'Workout')}</div>
+      <div class="workout-detail">${w.type==='run'?w.km+' km':w.type.charAt(0).toUpperCase()+w.type.slice(1)}</div></div>
+      <div class="workout-day-badge">${DAYS[w.day]}</div>
+    </div>`).join('');
+}
+
+document.getElementById('wGoalLbl').style.cursor='pointer';
+document.getElementById('wGoalLbl').addEventListener('click',()=>{
+  const v=prompt('Weekly workout goal:',wGoal);
+  const n=parseInt(v);
+  if(n&&n>0&&n<=14){wGoal=n;sv('vtz_wGoal',n);renderWorkout();}
+});
+
+// ── SLEEP ──────────────────────────────────────────────────────────────────
+function adjSleep(d){
+  sGoal=Math.max(4,Math.min(12,parseFloat((sGoal+d).toFixed(1))));
+  sv('vtz_sGoal',sGoal);
+  document.getElementById('sGoalVal').textContent=fmt(sGoal);
+}
+
+function saveSleep(){
+  const h=parseFloat(document.getElementById('sHours').value);
+  if(!h||isNaN(h)||h<=0){document.getElementById('sHours').focus();return;}
+  const{data,persist}=wkData('sleep',()=>({}));
+  data[dayIdx()]=h;persist(data);
+  closeModal('sModal');renderSleep();
+}
+
+function renderSleep(){
+  const{data}=wkData('sleep',()=>({}));
+  const today=dayIdx(),wkGoal=sGoal*7;
+  let total=0,metN=0;
+  document.getElementById('sBars').innerHTML=DAYS.map((d,i)=>{
+    const h=data[i],met=h&&h>=sGoal,future=i>today;
+    const maxH=Math.max(sGoal+2,10);
+    if(h){total+=h;if(met)metN++;}
+    const hp=h?Math.min(h/maxH*100,100):0;
+    return`<div class="sleep-bar-wrap">
+      <div class="sleep-bar-val">${h?fmt(h):''}</div>
+      <div class="sleep-bar ${met?'met':''}" style="height:${future?0:Math.max(hp,h?8:0)}%;min-height:${h?'8px':'0'}" ${!future?`onclick="openModal('sModal')"`:''} ></div>
+      <div class="sleep-bar-label">${d[0]}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('sTotalHrs').textContent=fmt(total)+'h';
+  document.getElementById('sTotalGoal').textContent=`Goal: ${fmt(wkGoal)}h / week`;
+  document.getElementById('sProgFill').style.width=Math.min(total/wkGoal*100,100)+'%';
+  document.getElementById('sProgLabel').textContent=`${metN} of 7 nights at goal (${fmt(sGoal)}h)`;
+}
+
+// ── NUTRITION ──────────────────────────────────────────────────────────────
+function selGrade(g){
+  selGradeVal=g;
+  ['green','yellow','red'].forEach(x=>{
+    const el=document.getElementById('gOpt-'+x);
+    el.className='grade-opt'+(x===g?' sel-'+g:'');
+  });
+}
+
+function saveGrade(){
+  if(!selGradeVal){toast('Pick a grade first');return;}
+  const yesterday=Math.max(0,dayIdx()-1);
+  const{data,persist}=wkData('nutrition',()=>({}));
+  data[yesterday]=selGradeVal;persist(data);
+  selGradeVal=null;
+  ['green','yellow','red'].forEach(x=>document.getElementById('gOpt-'+x).className='grade-opt');
+  renderNutrition();toast('Grade saved ✓');
+}
+
+function gradeDay(i){
+  const today=dayIdx();
+  if(i>=today)return;
+  selGradeVal=null;
+  ['green','yellow','red'].forEach(x=>document.getElementById('gOpt-'+x).className='grade-opt');
+  document.getElementById('nGradeLabel').textContent='Grade '+(i===today-1?'yesterday':DAYS[i]);
+}
+
+function renderNutrition(){
+  const{data}=wkData('nutrition',()=>({}));
+  const today=dayIdx();
+  const em={green:'🥦',yellow:'🌮',red:'🍕'};
+  document.getElementById('nDots').innerHTML=DAYS.map((d,i)=>{
+    const g=data[i],future=i>=today;
+    return`<div class="nutrition-day">
+      <div class="nutrition-dot ${g||''} ${future?'future':''}" ${!future?`onclick="gradeDay(${i})"`:''}>
+        ${g?em[g]:''}
+      </div>
+      <div class="nutrition-day-label">${d[0]}</div>
+    </div>`;
+  }).join('');
+  const gs=Object.values(data);
+  const green=gs.filter(g=>g==='green').length;
+  const yellow=gs.filter(g=>g==='yellow').length;
+  const red=gs.filter(g=>g==='red').length;
+  document.getElementById('nSummary').textContent=!gs.length?'Start grading your days to see your nutrition pattern.':
+    green>=yellow+red?`Great week so far — ${green} on-track day${green!==1?'s':''}! 🌿`:
+    red>green?`${red} off-track day${red!==1?'s':''} this week — every meal is a fresh start.`:
+    `${green} green, ${yellow} yellow, ${red} red — steady progress.`;
+  document.getElementById('nGradeLabel').textContent=today>0?`Grade ${DAYS[today-1]}`:'Nothing to grade yet';
+  document.getElementById('nGradeCard').style.display=today>0?'block':'none';
+}
+
+// ── CONFETTI ───────────────────────────────────────────────────────────────
+function confetti(big){
+  const canvas=document.getElementById('confettiCanvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const colors=['#1D9E75','#EF9F27','#E24B4A','#9FE1CB','#FAC775','#378ADD'];
+  const ps=Array.from({length:big?200:65},()=>({
+    x:Math.random()*canvas.width,
+    y:big?Math.random()*canvas.height*0.5:-10,
+    r:Math.random()*7+3,c:colors[Math.floor(Math.random()*colors.length)],
+    vx:(Math.random()-0.5)*(big?6:3),vy:Math.random()*4+2,
+    rot:Math.random()*360,rotV:(Math.random()-0.5)*8,
+    shape:Math.random()>.5?'rect':'circle'
+  }));
+  let f=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ps.forEach(p=>{
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,1-f/(big?130:85));
+      if(p.shape==='rect')ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      else{ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}
+      ctx.restore();p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.rot+=p.rotV;
+    });
+    f++;
+    if(f<(big?150:95))requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+if(ld('vtz_setup',false)){
+  const ob=document.getElementById('onboarding');
+  ob.classList.add('hidden');setTimeout(()=>ob.style.display='none',400);
+  renderWorkout();renderSleep();renderNutrition();
+  if('Notification' in window&&Notification.permission==='granted'){
+    updateNotifBtn(true);schedNotif();
+  }
+}
+</script>
+</body>
+</html>
